@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <meta name="description" content="وب‌سایت رسمی TheAmir77؛ دسترسی به خدمات، ابزارها، پروژه‌ها و محتوای اختصاصی.">
+  <title>TheAmir77 | وب‌سایت رسمی</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+    :root{--bg:#090711;--panel:#12101d;--panel2:#191428;--purple:#a855f7;--pink:#d946ef;--text:#f7f2ff;--muted:#b9aecb;--line:#302440}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(ellipse at 80% 0%,#28103d 0,transparent 36%),radial-gradient(ellipse at 10% 35%,#170e2a 0,transparent 32%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.9;overflow-x:hidden}
+    body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(.2px);opacity:.62;animation:floatBubble 13s ease-in-out infinite}
+    body:before{width:190px;height:190px;top:18%;left:5%;background:radial-gradient(circle at 30% 25%,#fff9 0 3%,#e9d5ffb8 7%,#a855f788 28%,#6b21a8aa 58%,#2e106555 76%,transparent 78%);box-shadow:inset -18px -20px 35px #160824aa,inset 12px 12px 25px #fff3,0 20px 65px #9333ea44}
+    body:after{width:125px;height:125px;right:7%;top:58%;background:radial-gradient(circle at 28% 22%,#fff9 0 4%,#e9d5ffb0 8%,#c084fc88 30%,#7e22ce99 62%,transparent 78%);box-shadow:inset -14px -16px 25px #16082499,inset 9px 9px 18px #fff3,0 15px 50px #9333ea44;animation-delay:-6s}
+    @keyframes floatBubble{
+      0%{transform:translate3d(0,0,0) scale(1)}
+      25%{transform:translate3d(28px,-24px,0) scale(1.06)}
+      50%{transform:translate3d(8px,-52px,0) scale(1.1)}
+      75%{transform:translate3d(-22px,-25px,0) scale(1.04)}
+      100%{transform:translate3d(0,0,0) scale(1)}
+    }
+    .bubble{position:fixed;z-index:0;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 28% 22%,#fff9 0 4%,#e9d5ff9c 8%,#a855f777 32%,#6b21a877 62%,transparent 78%);box-shadow:inset -12px -15px 25px #16082499,inset 8px 8px 18px #fff3,0 15px 45px #9333ea33;animation:floatBubble 11s ease-in-out infinite}
+    .bubble.one{width:82px;height:82px;right:23%;top:22%;animation-duration:12s;animation-delay:-3s}.bubble.two{width:58px;height:58px;left:19%;top:72%;animation-duration:9s;animation-delay:-6s}.bubble.three{width:38px;height:38px;right:12%;top:84%;animation-duration:14s;animation-delay:-5s}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+    a{color:inherit;text-decoration:none}
+    .wrap{width:min(1100px,92%);margin:auto;position:relative;z-index:1}
+    header{position:sticky;top:0;z-index:5;background:#090711d9;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12}
+    nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0}
+    .brand{font-weight:900;font-size:1.25rem;letter-spacing:.3px}
+    .brand span{color:#c084fc;text-shadow:0 0 18px #a855f7}
+    .navlinks{display:flex;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+    .navlinks a:hover{color:#e9c7ff}
+    .hero{padding:90px 0 70px;text-align:center}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid #a855f755;background:#a855f714;border-radius:99px;color:#e4c5ff;font-size:.85rem}
+    h1{font-size:clamp(2.5rem,8vw,5.2rem);line-height:1.2;margin:22px 0 12px;font-weight:900}
+    h1 span{background:linear-gradient(90deg,#e879f9,#a78bfa,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #a855f755)}
+    .hero p{color:var(--muted);max-width:650px;margin:0 auto 28px}
+    .actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    .btn{display:inline-block;padding:11px 22px;border-radius:12px;font-weight:700;border:1px solid #a855f777;background:linear-gradient(135deg,#9333ea,#6d28d9);box-shadow:0 0 26px #9333ea35;transition:.2s}
+    .btn:hover{transform:translateY(-3px);box-shadow:0 0 30px #a855f766}
+    .btn.ghost{background:#ffffff08;box-shadow:none;border-color:var(--line)}
+    section{padding:48px 0}
+    .section-head{margin-bottom:22px}
+    .section-head small{color:#c084fc;font-weight:700}
+    h2{font-size:1.8rem;margin:3px 0 0}
+    .section-head p{color:var(--muted);margin:4px 0}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .card{background:linear-gradient(145deg,#2b1d42b8,#100e18b8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #c084fc55;border-radius:18px;padding:22px;transition:.25s;min-width:0;box-shadow:inset 0 1px 0 #ffffff18,0 14px 35px #0003}
+    .card:hover{border-color:#9b5de5;transform:translateY(-3px);box-shadow:0 12px 35px #0005,0 0 22px #9333ea18}
+    .card h3{margin:0 0 5px;font-size:1.12rem}
+    .card p{color:var(--muted);margin:0 0 14px;font-size:.92rem}
+    .tag{display:inline-block;color:#e9d5ff;background:#a855f71c;border:1px solid #a855f744;padding:3px 10px;border-radius:99px;font-size:.76rem;margin-bottom:12px}
+    .link{color:#d8b4fe;font-weight:700;word-break:break-word}
+    .link:hover{color:white}
+    .video-card{display:flex;flex-direction:column;gap:12px}
+    .video-placeholder{aspect-ratio:16/9;border-radius:13px;background:linear-gradient(135deg,#241338,#100d1a);display:grid;place-items:center;border:1px solid #52336b;color:#e9d5ff;font-size:2.4rem}
+    .about{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    .about .highlight{background:radial-gradient(circle at 80% 0%,#7625a955,transparent 55%),var(--panel);border-color:#7541a0}
+    .info-list{display:grid;gap:10px;color:var(--muted)}
+    .info-list strong{color:var(--text)}
+    footer{border-top:1px solid #ffffff12;padding:25px 0;color:var(--muted);text-align:center;font-size:.88rem}
+    .glow{height:1px;background:linear-gradient(90deg,transparent,#a855f7,transparent);margin:10px 0 0}
+    @media(max-width:700px){.navlinks{gap:10px;font-size:.8rem}.hero{padding:65px 0 48px}.grid,.about{grid-template-columns:1fr}section{padding:34px 0}h2{font-size:1.5rem}}
+  </style>
+</head>
+<body>
+<div class="bubble one"></div><div class="bubble two"></div><div class="bubble three"></div>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#home">The<span>Amir77</span></a>
+      <div class="navlinks">
+        <a href="#videos">ویدیوها</a><a href="#channels">روبیکا</a><a href="https://rubika.ir/The___Amir77" target="_blank" rel="noopener">ارتباط با من</a><a href="#about">درباره من</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <section class="hero" id="home">
+      <div class="eyebrow">✦ وب‌سایت رسمی امیر</div>
+      <h1>به دنیای <span>TheAmir77</span><br>خوش اومدی</h1>
+      <p>اینجا مرکز دسترسی به خدمات، ابزارها، پروژه‌ها و محتوای اختصاصی TheAmir77 است. تلاش ما اینه که تمام امکانات موردنیاز رو در محیطی ساده و کاربردی در اختیار شما قرار بدیم.</p>
+      <div class="actions">
+        <a class="btn" href="https://www.aparat.com/FakEqngel" target="_blank" rel="noopener">تماشای ویدیوها</a>
+        <a class="btn ghost" href="#channels">رفتن به کانال‌ها</a>
+      </div>
+      <div class="glow"></div>
+    </section>
+
+    <section id="videos">
+      <div class="grid">
+        <article class="card video-card">
+          <div class="video-placeholder">▶</div>
+          <div><span class="tag">آپارات</span><h3>ویدیوهای TheAmir77</h3><p>ویدیوهای ماینکرفت و محتوای جدید من را در آپارات دنبال کن.</p><a class="link" href="https://www.aparat.com/FakEqngel" target="_blank" rel="noopener">مشاهده کانال آپارات ←</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="channels">
+      <div class="section-head"><small>شبکه‌های اجتماعی</small><h2>کانال‌های روبیکا</h2><p>از اینجا می‌تونی وارد بخش موردنظرت بشی.</p></div>
+      <div class="grid">
+        <article class="card"><span class="tag">کانال اصلی</span><h3>کانال اصلی TheAmir77</h3><p>خبرها و مطالب اصلی من</p><a class="link" href="https://rubika.ir/Amir77_Official" target="_blank" rel="noopener">@Amir77_Official ←</a></article>
+        <article class="card"><span class="tag">گپ و گفتگو</span><h3>گپ روبیکا</h3><p>برای گفتگو و ارتباط با اعضا</p><a class="link" href="https://rubika.ir/Amir77_Chat" target="_blank" rel="noopener">@Amir77_Chat ←</a></article>
+        <article class="card"><span class="tag">دانلود پک</span><h3>کانال پک‌های ماینکرفت</h3><p>دسترسی به پک‌ها و فایل‌های منتشرشده</p><a class="link" href="https://rubika.ir/minecraft9052" target="_blank" rel="noopener">@minecraft9052 ←</a></article>
+        <article class="card"><span class="tag">اینفو</span><h3>اینفو TheAmir77</h3><p>اینفو</p><a class="link" href="https://rubika.ir/InfoThe_Amir_77" target="_blank" rel="noopener">@InfoThe_Amir_77 ←</a></article>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="section-head"><small>درباره سایت</small><h2>درباره TheAmir77</h2></div>
+      <div class="about">
+        <article class="card highlight"><h3>وب‌سایت رسمی TheAmir77</h3><p>اینجا مرکز دسترسی به خدمات، ابزارها، پروژه‌ها و محتوای اختصاصی TheAmir77 است. تلاش ما اینه که تمام امکانات موردنیاز رو در محیطی ساده و کاربردی در اختیار شما قرار بدیم.</p></article>
+        <article class="card"><h3>اطلاعات</h3><div class="info-list"><div>نام سایت: <strong>TheAmir77</strong></div><div>موضوع: <strong>وبسایت رسمی TheAmir77</strong></div><div>زبان: <strong>فارسی</strong></div></div></article>
+      </div>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap">© تمامی حقوق برای TheAmir77 محفوظ است.</div></footer>
+</body>
+</html>
