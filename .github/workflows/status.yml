@@ -1,0 +1,58 @@
+name: server-status
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check servers
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request
+          java = "mc.gameup.ir hub.trexmine.com play.gunmax.org asia.noxel.fun xcraft.ir play.peakcraft.ir play.lexogame.ir".split()
+          bedrock = "play.rlmc.ir play.apexgaming.ir play.avbe.ir play.mcbe.ir play.zdmc.ir mc.bigmc.ir eternullmc.net".split()
+          alt = {"mc.gameup.ir": "gameup.ir", "play.rlmc.ir": "rlmc.ir"}
+          def ask(url):
+              time.sleep(0.4)
+              req = urllib.request.Request(url, headers={"User-Agent": "TheAmir77-status"})
+              return json.load(urllib.request.urlopen(req, timeout=15))
+          def check(host, ed):
+              other = "bedrock" if ed == "java" else "java"
+              answered = False
+              for h, e in [(host, ed), (alt.get(host), ed), (host, other)]:
+                  if not h:
+                      continue
+                  for url in [f"https://api.mcstatus.io/v2/status/{e}/{h}",
+                              f"https://api.mcsrvstat.us/{'bedrock/' if e == 'bedrock' else ''}3/{h}"]:
+                      try:
+                          d = ask(url)
+                          answered = True
+                          if d.get("online"):
+                              p = d.get("players") or {}
+                              return {"state": "online", "players": p.get("online"), "max": p.get("max")}
+                      except Exception as x:
+                          print(h, x)
+              return {"state": "offline" if answered else "error"}
+          out = {"time": int(time.time()), "servers": {}}
+          for ed, hosts in [("java", java), ("bedrock", bedrock)]:
+              for h in hosts:
+                  out["servers"][f"{h}|{ed}"] = check(h, ed)
+          json.dump(out, open("status.json", "w"))
+          PY
+      - name: Save and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "status-bot"
+          git config user.email "status-bot@users.noreply.github.com"
+          git add status.json
+          git commit -m "update status"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
