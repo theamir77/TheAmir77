@@ -535,5 +535,118 @@
   if (!still) requestAnimationFrame(loop);
 })();
 </script>
+<script>
+// وضعیت سرورها و تست پینگ
+(() => {
+  const $ = id => document.getElementById(id);
+  const fa = n => Number(n).toLocaleString("fa-IR");
+  const make = (name, host, edition) => ({ name, host, edition });
+  const servers = [
+    ...[["GameUP","mc.gameup.ir"],["TrexMine","hub.trexmine.com"],["GunMax","play.gunmax.org"],["NoxelSMP","asia.noxel.fun"],["XCraft","xcraft.ir"],["PeakCraft","play.peakcraft.ir"],["LexoGame","play.lexogame.ir"]].map(s => make(...s, "java")),
+    ...[["RoyalLand","play.rlmc.ir"],["ApexMine","play.apexgaming.ir"],["AvalonMC","play.avbe.ir"],["RubyLand","play.mcbe.ir"],["ZedMC","play.zdmc.ir"],["BigMC","mc.bigmc.ir"],["SvarianCraft","play.svariancraft.ir"]].map(s => make(...s, "bedrock"))
+  ];
+
+  async function getJson(url) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+    try {
+      const r = await fetch(url, { signal: c.signal, cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  // دو سرویس بررسی: اگر اولی جواب نداد یا گفت آف است، دومی هم پرسیده می‌شود
+  async function check(host, edition) {
+    const h = encodeURIComponent(host), b = edition === "bedrock";
+    const urls = [`https://api.mcstatus.io/v2/status/${edition}/${h}`, `https://api.mcsrvstat.us/${b ? "bedrock/" : ""}3/${h}`];
+    let answered = false;
+    for (const url of urls) {
+      try {
+        const start = performance.now(), d = await getJson(url);
+        answered = true;
+        if (d.online) return { state: "online", players: d.players?.online, max: d.players?.max, ms: Math.round(performance.now() - start) };
+      } catch (e) {}
+    }
+    return { state: answered ? "offline" : "error" };
+  }
+
+  const labels = { online: "آنلاین", offline: "آف", error: "نامشخص", pending: "در حال بررسی" };
+  servers.forEach(s => {
+    const row = document.createElement("div");
+    row.className = "server-row";
+    row.innerHTML = `<span class="server-rank"></span><div class="server-main"><div class="server-name">${s.name}</div><div class="server-ip">${s.host}</div><span class="server-state pending">${labels.pending}</span></div><div class="server-count">—</div>`;
+    const copy = document.createElement("button");
+    copy.className = "small-btn";
+    copy.textContent = "کپی آی‌پی";
+    copy.style.cssText = "grid-column:1/-1;background:#a855f722";
+    copy.onclick = async () => {
+      const text = s.edition === "bedrock" ? `${s.host} (پورت 19132)` : s.host;
+      try { await navigator.clipboard.writeText(s.host); copy.textContent = "کپی شد ✓"; }
+      catch (e) { copy.textContent = text; }
+      setTimeout(() => (copy.textContent = "کپی آی‌پی"), 2000);
+    };
+    row.appendChild(copy);
+    s.row = row;
+    $(s.edition + "List").appendChild(row);
+  });
+  const number = () => ["java", "bedrock"].forEach(e => [...$(e + "List").children].forEach((r, i) => (r.querySelector(".server-rank").textContent = fa(i + 1))));
+  number();
+  $("javaTotal").textContent = fa(7);
+  $("bedrockTotal").textContent = fa(7);
+
+  let busy = false;
+  async function refresh() {
+    if (busy) return;
+    busy = true;
+    $("refreshServers").disabled = true;
+    $("totalOnline").textContent = "…";
+    await Promise.all(servers.map(async s => {
+      const r = await check(s.host, s.edition);
+      s.state = r.state;
+      s.players = r.state === "online" ? r.players ?? 0 : -1;
+      const tag = s.row.querySelector(".server-state");
+      tag.className = "server-state " + r.state;
+      tag.textContent = labels[r.state];
+      s.row.querySelector(".server-count").textContent = r.state === "online" && r.players != null ? `${r.players} / ${r.max ?? "?"} 👤` : "—";
+    }));
+    // شلوغ‌ترین‌ها بالا می‌آیند
+    [...servers].sort((a, b) => b.players - a.players).forEach(s => $(s.edition + "List").appendChild(s.row));
+    number();
+    $("totalOnline").textContent = servers.every(s => s.state === "error") ? "نامشخص" : fa(servers.filter(s => s.state === "online").length);
+    $("refreshServers").disabled = false;
+    busy = false;
+  }
+
+  let edition = "all";
+  function filter() {
+    const q = $("serverSearch").value.trim().toLowerCase();
+    servers.forEach(s => (s.row.hidden = !(s.name + s.host).toLowerCase().includes(q)));
+    $("javaColumn").hidden = edition === "bedrock";
+    $("bedrockColumn").hidden = edition === "java";
+  }
+  document.querySelectorAll(".server-tab").forEach(b => (b.onclick = () => {
+    document.querySelectorAll(".server-tab").forEach(x => x.classList.toggle("active", x === b));
+    edition = b.dataset.edition;
+    filter();
+  }));
+  $("serverSearch").oninput = filter;
+  $("refreshServers").onclick = refresh;
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 90000);
+
+  $("runPing").onclick = async () => {
+    const host = $("pingHost").value.trim(), box = $("pingResult");
+    const value = box.querySelector(".ping-value"), note = box.querySelector("small");
+    if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) { note.textContent = "آدرس سرور را درست وارد کن."; return; }
+    $("runPing").disabled = true;
+    note.textContent = "در حال بررسی…";
+    const r = await check(host, $("pingEdition").value);
+    box.className = "ping-result " + (r.state === "online" ? "good" : "bad");
+    value.textContent = r.ms ? r.ms + " ms" : "— ms";
+    note.textContent = r.state === "online" ? `آنلاین، ${r.players ?? "؟"} پلیر. عدد بالا زمان پاسخ سرویس بررسی است، نه پینگ داخل بازی.` : `وضعیت: ${labels[r.state]}`;
+    $("runPing").disabled = false;
+  };
+})();
+</script>
 </body>
 </html>
