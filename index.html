@@ -598,7 +598,7 @@
   $("javaTotal").textContent = fa(7);
   $("bedrockTotal").textContent = fa(7);
 
-  let busy = false;
+  let busy = false, snap = null;
   async function refresh() {
     if (busy) return;
     busy = true;
@@ -608,9 +608,10 @@
       // آدرس دوم و نسخهٔ دیگر سرور را هم امتحان می‌کند
       const alt = { "mc.gameup.ir": "gameup.ir", "play.rlmc.ir": "rlmc.ir" }[s.host];
       const other = s.edition === "java" ? "bedrock" : "java";
-      let r = await check(s.host, s.edition);
+      const saved = snap?.[s.host + "|" + s.edition];
+      let r = saved || await check(s.host, s.edition);
       for (const [host, ed] of [[alt, s.edition], [s.host, other], [alt, other]]) {
-        if (r.state !== "offline") break;
+        if (saved || r.state !== "offline") break;
         if (!host) continue;
         const next = await check(host, ed);
         if (next.state === "online") r = next;
@@ -622,6 +623,11 @@
       tag.textContent = labels[r.state];
       s.row.querySelector(".server-count").textContent = r.state === "online" && r.players != null ? `${r.players} / ${r.max ?? "?"} 👤` : "—";
     };
+    // اول فایل status.json کنار سایت خوانده می‌شود (بدون فیلترشکن)
+    try {
+      const d = await getJson("status.json?t=" + Date.now());
+      snap = Date.now() / 1000 - d.time < 3600 ? d.servers : null;
+    } catch (e) { snap = null; }
     await Promise.all(servers.map(checkOne));
     // شلوغ‌ترین‌ها بالا می‌آیند
     [...servers].sort((a, b) => b.players - a.players).forEach(s => $(s.edition + "List").appendChild(s.row));
