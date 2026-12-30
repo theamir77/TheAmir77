@@ -543,7 +543,7 @@
   const make = (name, host, edition) => ({ name, host, edition });
   const servers = [
     ...[["GameUP","mc.gameup.ir"],["TrexMine","hub.trexmine.com"],["GunMax","play.gunmax.org"],["NoxelSMP","asia.noxel.fun"],["XCraft","xcraft.ir"],["PeakCraft","play.peakcraft.ir"],["LexoGame","play.lexogame.ir"]].map(s => make(...s, "java")),
-    ...[["RoyalLand","play.rlmc.ir"],["ApexMine","play.apexgaming.ir"],["AvalonMC","play.avbe.ir"],["RubyLand","play.mcbe.ir"],["ZedMC","play.zdmc.ir"],["BigMC","mc.bigmc.ir"],["SvarianCraft","play.svariancraft.ir"]].map(s => make(...s, "bedrock"))
+    ...[["RoyalLand","play.rlmc.ir"],["ApexMine","play.apexgaming.ir"],["AvalonMC","play.avbe.ir"],["RubyLand","play.mcbe.ir"],["ZedMC","play.zdmc.ir"],["BigMC","mc.bigmc.ir"],["EternullMC","eternullmc.net"]].map(s => make(...s, "bedrock"))
   ];
 
   async function getJson(url) {
@@ -570,7 +570,7 @@
     return { state: answered ? "offline" : "error" };
   }
 
-  const labels = { online: "آنلاین", offline: "آف", error: "نامشخص", pending: "در حال بررسی" };
+  const labels = { online: "آنلاین", offline: "قابل بررسی نیست", error: "نامشخص", pending: "در حال بررسی" };
   servers.forEach(s => {
     const row = document.createElement("div");
     row.className = "server-row";
@@ -601,11 +601,20 @@
     $("refreshServers").disabled = true;
     $("totalOnline").textContent = "…";
     await Promise.all(servers.map(async s => {
-      const r = await check(s.host, s.edition);
+      // آدرس دوم و نسخهٔ دیگر سرور را هم امتحان می‌کند
+      const alt = { "mc.gameup.ir": "gameup.ir", "play.rlmc.ir": "rlmc.ir" }[s.host];
+      const other = s.edition === "java" ? "bedrock" : "java";
+      let r = await check(s.host, s.edition);
+      for (const [host, ed] of [[alt, s.edition], [s.host, other], [alt, other]]) {
+        if (r.state === "online") break;
+        if (!host) continue;
+        const next = await check(host, ed);
+        if (next.state === "online") r = next;
+      }
       s.state = r.state;
       s.players = r.state === "online" ? r.players ?? 0 : -1;
       const tag = s.row.querySelector(".server-state");
-      tag.className = "server-state " + r.state;
+      tag.className = "server-state " + (r.state === "offline" ? "error" : r.state);
       tag.textContent = labels[r.state];
       s.row.querySelector(".server-count").textContent = r.state === "online" && r.players != null ? `${r.players} / ${r.max ?? "?"} 👤` : "—";
     }));
