@@ -546,7 +546,11 @@
     ...[["RoyalLand","play.rlmc.ir"],["ApexMine","play.apexgaming.ir"],["AvalonMC","play.avbe.ir"],["RubyLand","play.mcbe.ir"],["ZedMC","play.zdmc.ir"],["BigMC","mc.bigmc.ir"],["EternullMC","eternullmc.net"]].map(s => make(...s, "bedrock"))
   ];
 
+  let slot = 0;
   async function getJson(url) {
+    const at = Math.max(Date.now(), slot);
+    slot = at + 350;
+    await new Promise(done => setTimeout(done, at - Date.now()));
     const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
     try {
       const r = await fetch(url, { signal: c.signal, cache: "no-store" });
@@ -600,13 +604,13 @@
     busy = true;
     $("refreshServers").disabled = true;
     $("totalOnline").textContent = "…";
-    await Promise.all(servers.map(async s => {
+    const checkOne = async s => {
       // آدرس دوم و نسخهٔ دیگر سرور را هم امتحان می‌کند
       const alt = { "mc.gameup.ir": "gameup.ir", "play.rlmc.ir": "rlmc.ir" }[s.host];
       const other = s.edition === "java" ? "bedrock" : "java";
       let r = await check(s.host, s.edition);
       for (const [host, ed] of [[alt, s.edition], [s.host, other], [alt, other]]) {
-        if (r.state === "online") break;
+        if (r.state !== "offline") break;
         if (!host) continue;
         const next = await check(host, ed);
         if (next.state === "online") r = next;
@@ -617,7 +621,8 @@
       tag.className = "server-state " + (r.state === "offline" ? "error" : r.state);
       tag.textContent = labels[r.state];
       s.row.querySelector(".server-count").textContent = r.state === "online" && r.players != null ? `${r.players} / ${r.max ?? "?"} 👤` : "—";
-    }));
+    };
+    await Promise.all(servers.map(checkOne));
     // شلوغ‌ترین‌ها بالا می‌آیند
     [...servers].sort((a, b) => b.players - a.players).forEach(s => $(s.edition + "List").appendChild(s.row));
     number();
@@ -641,7 +646,7 @@
   $("serverSearch").oninput = filter;
   $("refreshServers").onclick = refresh;
   refresh();
-  setInterval(() => { if (!document.hidden) refresh(); }, 90000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 180000);
 
   $("runPing").onclick = async () => {
     const host = $("pingHost").value.trim(), box = $("pingResult");
