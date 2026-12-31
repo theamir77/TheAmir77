@@ -340,18 +340,22 @@
 <script>
 (()=>{
 // برای جدول مشترک بین همه، این دو مقدار را از Supabase بگذار
-const URL_='', KEY='';
+const URL_='https://mlbavsgbvtcgnkjvukcq.supabase.co', KEY='sb_publishable_RhCYG1EfC-h2cjCYMxaF8g_7SnIjPqR';
 const $=id=>document.getElementById(id), fa=(n,d=0)=>n.toLocaleString('fa-IR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pad=$('cpsPad'), name=$('cpsName'), tabs=document.querySelector('#cps .tabs'), online=URL_&&KEY;
 let dur=5,n=0,start=0,timer=0,lock=false;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 name.value=store.get('cpsName','');
-const api=(q,o={})=>fetch(URL_+'/rest/v1/cps'+q,{...o,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'}}).then(r=>{if(!r.ok)throw 0;return o.method?0:r.json()});
-function reset(){n=0;start=0;$('cpsT').textContent=fa(dur);$('cpsC').textContent=fa(0);$('cpsS').textContent=fa(0,2);pad.textContent='برای شروع ضربه بزن';
+const rpc=(f,a)=>fetch(URL_+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(a)}).then(async r=>{const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j&&j.message||'net');return j});
+let game=null,ready=false,token=store.get('cpsToken','');
+if(!token){token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');store.set('cpsToken',token)}
+const why=m=>({name_taken:'این اسم قبلاً گرفته شده، یه اسم دیگه بنویس',bad_name:'اسم باید ۲ تا ۱۶ حرف یا عدد باشه',rejected:'رکورد قبول نشد، دوباره امتحان کن'})[m]||'اتصال برقرار نشد، دوباره امتحان کن';
+const unlock=()=>{name.disabled=false;tabs.inert=false};
+function reset(){ready=false;game=null;n=0;start=0;$('cpsT').textContent=fa(dur);$('cpsC').textContent=fa(0);$('cpsS').textContent=fa(0,2);pad.textContent='برای شروع ضربه بزن';
  const mine=store.get('cpsRows',[]).filter(r=>r.duration==dur&&r.name==name.value.trim());$('cpsB').textContent=fa(Math.max(0,...mine.map(r=>r.cps)),2)}
 async function board(){
  const d=dur;let rows,note=online?'':'فعلاً فقط رکوردهای همین گوشی نشون داده می‌شه.';
- try{rows=online?await api(`?duration=eq.${d}&order=cps.desc&limit=500&select=name,cps`):null}catch{note='جدول آنلاین در دسترس نیست؛ رکوردهای همین گوشی:'}
+ try{rows=online?await rpc('leaderboard',{p_duration:d}):null}catch{note='جدول آنلاین در دسترس نیست؛ رکوردهای همین گوشی:'}
  if(d!=dur)return;
  rows=rows||store.get('cpsRows',[]).filter(r=>r.duration==d).sort((a,b)=>b.cps-a.cps);
  const seen=new Set(),top=rows.filter(r=>!seen.has(r.name)&&seen.add(r.name)).slice(0,20);
@@ -364,13 +368,22 @@ async function end(){
  $('cpsT').textContent=fa(0);$('cpsS').textContent=fa(row.cps,2);pad.textContent='تموم شد! '+fa(row.cps,2)+' CPS';
  store.set('cpsRows',[...store.get('cpsRows',[]),row].sort((a,b)=>b.cps-a.cps).slice(0,100));
  $('cpsB').textContent=fa(Math.max(+row.cps,...store.get('cpsRows',[]).filter(r=>r.duration==dur&&r.name==row.name).map(r=>r.cps)),2);
- if(online)try{await api('',{method:'POST',body:JSON.stringify(row)})}catch{}
+ let fail='';if(online)try{await rpc('finish_game',{p_game:game,p_clicks:n})}catch(e){fail=why(e.message);pad.textContent=fail}
+ ready=false;game=null;
  await board();
- setTimeout(()=>{lock=false;name.disabled=false;tabs.inert=false;pad.textContent='دوباره؟ ضربه بزن';start=0;n=0},1500)
+ setTimeout(()=>{lock=false;unlock();pad.textContent=fail||'دوباره؟ ضربه بزن';start=0;n=0},1500)
 }
+async function prepare(){
+ lock=true;name.disabled=true;tabs.inert=true;pad.textContent='صبر کن...';
+ try{game=await rpc('start_game',{p_name:name.value.trim(),p_token:token,p_duration:dur});reset_();ready=true;pad.textContent='آماده! بزن'}
+ catch(e){pad.textContent=why(e.message);unlock()}
+ lock=false
+}
+const reset_=()=>{n=0;start=0;$('cpsT').textContent=fa(dur);$('cpsC').textContent=fa(0);$('cpsS').textContent=fa(0,2)};
 function hit(){
  if(lock)return;
  if(!name.value.trim()){name.focus();pad.textContent='اول اسمت رو بنویس';return}
+ if(online&&!ready)return prepare();
  if(!start){n=0;start=performance.now();name.disabled=true;tabs.inert=true;store.set('cpsName',name.value.trim());
   timer=setInterval(()=>{const s=(performance.now()-start)/1000;if(s>=dur)return end();$('cpsT').textContent=fa(dur-s,1);$('cpsS').textContent=fa(n/Math.max(s,1),2)},50)}
  if(performance.now()-start<dur*1000){n++;$('cpsC').textContent=fa(n);pad.textContent='بزن! 🔥'}
