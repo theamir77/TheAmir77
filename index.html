@@ -180,7 +180,7 @@
     <nav>
       <a class="brand" href="#home">The<span>Amir77</span></a>
       <div class="navlinks">
-        <a class="tools-nav" href="#dashboard">آمار بازدید</a><a class="tools-nav" href="#server-status">وضعیت سرورها</a><a class="tools-nav" href="#ping-checker">تست پینگ</a><a class="tools-nav" href="#pack-converter">تبدیل پک</a><a href="https://rubika.ir/The___Amir77" target="_blank" rel="noopener">ارتباط با من</a>
+        <a class="tools-nav" href="#dashboard">آمار بازدید</a><a class="tools-nav" href="#server-status">وضعیت سرورها</a><a class="tools-nav" href="#ping-checker">تست پینگ</a><a class="tools-nav" href="#pack-converter">تبدیل پک</a><a class="tools-nav" href="#cps">مسابقه کلیک</a><a href="https://rubika.ir/The___Amir77" target="_blank" rel="noopener">ارتباط با من</a>
       </div>
     </nav>
   </div>
@@ -311,7 +311,79 @@
       </div>
     </section>
 
-    <section id="about">
+    <section id="cps" class="tool-section">
+<style>
+#cps .wrap{max-width:560px;margin:auto;padding:0 16px}
+#cps h2,#cps .note{text-align:center}
+#cps input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);font:inherit;margin:8px 0}
+#cps .tabs,#cps .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0;text-align:center}
+#cps .tabs button{padding:10px 2px;border-radius:10px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);font:inherit}
+#cps .tabs button.on{color:var(--text);border-color:var(--purple);box-shadow:0 0 14px #9333ea55}
+#cps .stats div{background:var(--panel);border-radius:10px;padding:8px 2px;color:var(--muted);font-size:13px}
+#cps .stats b{display:block;font-size:20px;color:var(--text)}
+#cpsPad{width:100%;height:240px;border-radius:18px;border:2px dashed var(--purple);background:var(--panel2);color:var(--text);font:700 22px inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#cps table{width:100%;border-collapse:collapse;margin-top:10px}
+#cps td{padding:10px;border-bottom:1px solid var(--line)}
+#cps tr.me{background:#9333ea33}
+#cps .note{color:var(--muted);font-size:13px}
+</style>
+<div class="wrap">
+<h2>مسابقه سرعت کلیک</h2>
+<input id="cpsName" maxlength="16" placeholder="اسمت رو بنویس" aria-label="اسم">
+<div class="tabs"></div>
+<div class="stats"><div>زمان<b id="cpsT"></b></div><div>کلیک<b id="cpsC"></b></div><div>CPS<b id="cpsS"></b></div><div>رکورد تو<b id="cpsB"></b></div></div>
+<button type="button" id="cpsPad"></button>
+<h3>جدول رتبه‌بندی</h3>
+<p class="note" id="cpsNote"></p>
+<table><tbody id="cpsRows"></tbody></table>
+</div>
+<script>
+(()=>{
+// برای جدول مشترک بین همه، این دو مقدار را از Supabase بگذار
+const URL_='', KEY='';
+const $=id=>document.getElementById(id), fa=(n,d=0)=>n.toLocaleString('fa-IR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=$('cpsPad'), name=$('cpsName'), tabs=document.querySelector('#cps .tabs'), online=URL_&&KEY;
+let dur=5,n=0,start=0,timer=0,lock=false;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+name.value=store.get('cpsName','');
+const api=(q,o={})=>fetch(URL_+'/rest/v1/cps'+q,{...o,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'}}).then(r=>{if(!r.ok)throw 0;return o.method?0:r.json()});
+function reset(){n=0;start=0;$('cpsT').textContent=fa(dur);$('cpsC').textContent=fa(0);$('cpsS').textContent=fa(0,2);pad.textContent='برای شروع ضربه بزن';
+ const mine=store.get('cpsRows',[]).filter(r=>r.duration==dur&&r.name==name.value.trim());$('cpsB').textContent=fa(Math.max(0,...mine.map(r=>r.cps)),2)}
+async function board(){
+ const d=dur;let rows,note=online?'':'فعلاً فقط رکوردهای همین گوشی نشون داده می‌شه.';
+ try{rows=online?await api(`?duration=eq.${d}&order=cps.desc&limit=500&select=name,cps`):null}catch{note='جدول آنلاین در دسترس نیست؛ رکوردهای همین گوشی:'}
+ if(d!=dur)return;
+ rows=rows||store.get('cpsRows',[]).filter(r=>r.duration==d).sort((a,b)=>b.cps-a.cps);
+ const seen=new Set(),top=rows.filter(r=>!seen.has(r.name)&&seen.add(r.name)).slice(0,20);
+ $('cpsNote').textContent=top.length?note:note+' هنوز کسی رکورد نزده، اولی باش!';
+ $('cpsRows').replaceChildren(...top.map((r,i)=>{const tr=document.createElement('tr');if(r.name==name.value.trim())tr.className='me';
+  for(const t of [['🥇','🥈','🥉'][i]||fa(i+1),r.name,fa(+r.cps,2)+' CPS']){const td=document.createElement('td');td.textContent=t;tr.append(td)}return tr}))
+}
+async function end(){
+ clearInterval(timer);lock=true;const row={name:name.value.trim(),cps:+(n/dur).toFixed(2),duration:dur};
+ $('cpsT').textContent=fa(0);$('cpsS').textContent=fa(row.cps,2);pad.textContent='تموم شد! '+fa(row.cps,2)+' CPS';
+ store.set('cpsRows',[...store.get('cpsRows',[]),row].sort((a,b)=>b.cps-a.cps).slice(0,100));
+ $('cpsB').textContent=fa(Math.max(+row.cps,...store.get('cpsRows',[]).filter(r=>r.duration==dur&&r.name==row.name).map(r=>r.cps)),2);
+ if(online)try{await api('',{method:'POST',body:JSON.stringify(row)})}catch{}
+ await board();
+ setTimeout(()=>{lock=false;name.disabled=false;tabs.inert=false;pad.textContent='دوباره؟ ضربه بزن';start=0;n=0},1500)
+}
+function hit(){
+ if(lock)return;
+ if(!name.value.trim()){name.focus();pad.textContent='اول اسمت رو بنویس';return}
+ if(!start){n=0;start=performance.now();name.disabled=true;tabs.inert=true;store.set('cpsName',name.value.trim());
+  timer=setInterval(()=>{const s=(performance.now()-start)/1000;if(s>=dur)return end();$('cpsT').textContent=fa(dur-s,1);$('cpsS').textContent=fa(n/Math.max(s,1),2)},50)}
+ if(performance.now()-start<dur*1000){n++;$('cpsC').textContent=fa(n);pad.textContent='بزن! 🔥'}
+}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();hit()});
+for(const s of [5,10,30,60]){const b=document.createElement('button');b.type='button';b.textContent=fa(s)+' ثانیه';if(s==dur)b.className='on';
+ b.onclick=()=>{dur=s;[...tabs.children].forEach(x=>x.className=x==b?'on':'');reset();board()};tabs.append(b)}
+name.addEventListener('change',()=>{reset();board()});
+reset();board();
+})();
+</script>
+</section>
+<section id="about">
       <div class="section-head"><small>درباره سایت</small><h2>درباره TheAmir77</h2></div>
       <div class="about">
         <article class="card highlight"><h3>وب‌سایت رسمی TheAmir77</h3><p>اینجا مرکز دسترسی به خدمات، ابزارها، پروژه‌ها و محتوای اختصاصی TheAmir77 است. تلاش ما اینه که تمام امکانات موردنیاز رو در محیطی ساده و کاربردی در اختیار شما قرار بدیم.</p></article>
