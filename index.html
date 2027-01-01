@@ -361,7 +361,21 @@ html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 const URL_='https://mlbavsgbvtcgnkjvukcq.supabase.co', KEY='sb_publishable_RhCYG1EfC-h2cjCYMxaF8g_7SnIjPqR';
 const $=id=>document.getElementById(id), fa=(n,d=0)=>n.toLocaleString('fa-IR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pad=$('cpsPad'), name=$('cpsName'), tabs=document.querySelector('#cps .tabs'), online=URL_&&KEY;
-let dur=5,n=0,start=0,timer=0,lock=false;
+let voided=false,wall=0,dur=5,n=0,start=0,timer=0,lock=false,taps=[];
+// آنتی‌چیت: سقف CPS، انفجار کلیک، فاصلهٔ منظم، کلیک‌های هم‌زمان، لمس یک نقطه
+const MAX_CPS=50;
+const cv=g=>{const m=g.reduce((a,b)=>a+b,0)/g.length;return m?Math.sqrt(g.reduce((a,b)=>a+(b-m)**2,0)/g.length)/m:0};
+function isBot(){
+ if(n/dur>MAX_CPS)return true;
+ for(let i=0,j=0;i<taps.length;i++){while(taps[i].t-taps[j].t>=1000)j++;if(i-j+1>MAX_CPS+5)return true}
+ if(taps.length<20)return false;
+ const g=taps.slice(1).map((t,i)=>t.t-taps[i].t);
+ if(cv(g)<0.08)return true;
+ for(let i=0;i+30<=g.length;i+=10)if(cv(g.slice(i,i+30))<0.06)return true;
+ if(g.filter(x=>x<4).length>g.length*0.4)return true;
+ const pts={};let touches=0;for(const t of taps)if(t.touch){touches++;pts[t.p]=(pts[t.p]||0)+1}
+ return touches>=20&&Math.max(...Object.values(pts))>touches*0.9;
+}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 name.value=store.get('cpsName','');
 const rpc=(f,a)=>fetch(URL_+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(a)}).then(async r=>{const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j&&j.message||'net');return j});
@@ -382,7 +396,12 @@ async function board(){
   for(const t of [['🥇','🥈','🥉'][i]||fa(i+1),r.name,fa(+r.cps,2)+' CPS']){const td=document.createElement('td');td.textContent=t;tr.append(td)}return tr}))
 }
 async function end(){
- clearInterval(timer);lock=true;const row={name:name.value.trim(),cps:+(n/dur).toFixed(2),duration:dur};
+ clearInterval(timer);lock=true;
+ // تغییر ساعت یا سرعت بازی
+ if(Math.abs((Date.now()-wall)-(performance.now()-start))>500)voided=true;
+ if(voided||isBot()){ready=false;game=null;$('cpsT').textContent=fa(0);pad.textContent='تقلب یا خروج از صفحه تشخیص داده شد، رکورد ثبت نشد 🚫';
+  setTimeout(()=>{lock=false;unlock();start=0;n=0},3000);return}
+ const row={name:name.value.trim(),cps:+(n/dur).toFixed(2),duration:dur};
  $('cpsT').textContent=fa(0);$('cpsS').textContent=fa(row.cps,2);pad.textContent='تموم شد! '+fa(row.cps,2)+' CPS';
  store.set('cpsRows',[...store.get('cpsRows',[]),row].sort((a,b)=>b.cps-a.cps).slice(0,100));
  $('cpsB').textContent=fa(Math.max(+row.cps,...store.get('cpsRows',[]).filter(r=>r.duration==dur&&r.name==row.name).map(r=>r.cps)),2);
@@ -398,15 +417,16 @@ async function prepare(){
  lock=false
 }
 const reset_=()=>{n=0;start=0;$('cpsT').textContent=fa(dur);$('cpsC').textContent=fa(0);$('cpsS').textContent=fa(0,2)};
-function hit(){
+function hit(e){
  if(lock)return;
  if(!name.value.trim()){name.focus();pad.textContent='اول اسمت رو بنویس';return}
  if(online&&!ready)return prepare();
- if(!start){n=0;start=performance.now();name.disabled=true;tabs.inert=true;store.set('cpsName',name.value.trim());
+ if(!start){n=0;taps=[];voided=false;wall=Date.now();start=performance.now();name.disabled=true;tabs.inert=true;store.set('cpsName',name.value.trim());
   timer=setInterval(()=>{const s=(performance.now()-start)/1000;if(s>=dur)return end();$('cpsT').textContent=fa(dur-s,1);$('cpsS').textContent=fa(n/Math.max(s,1),2)},50)}
- if(performance.now()-start<dur*1000){n++;$('cpsC').textContent=fa(n);pad.textContent='بزن! 🔥'}
+ if(performance.now()-start<dur*1000){n++;taps.push({t:e.timeStamp,p:Math.round(e.clientX)+','+Math.round(e.clientY),touch:e.pointerType==='touch'});$('cpsC').textContent=fa(n);pad.textContent='بزن! 🔥'}
 }
-pad.addEventListener('pointerdown',e=>{e.preventDefault();hit()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&start)voided=true});
+pad.addEventListener('pointerdown',e=>{e.preventDefault();if(e.isTrusted)hit(e)});
 for(const s of [5,10,30,60]){const b=document.createElement('button');b.type='button';b.textContent=fa(s)+' ثانیه';if(s==dur)b.className='on';
  b.onclick=()=>{dur=s;[...tabs.children].forEach(x=>x.className=x==b?'on':'');reset();board()};tabs.append(b)}
 name.addEventListener('change',()=>{reset();board()});
