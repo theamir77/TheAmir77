@@ -430,17 +430,17 @@ reset();board();
 </div>
 <script>
 (()=>{
-const URL_='https://mlbavsgbvtcgnkjvukcq.supabase.co', KEY='sb_publishable_RhCYG1EfC-h2cjCYMxaF8g_7SnIjPqR';
 const box=document.getElementById('msgText'), btn=document.getElementById('msgSend'), out=document.getElementById('msgState');
 btn.onclick=async()=>{
  const body=box.value.trim();
  if(!body){out.textContent='اول پیامت رو بنویس';return}
  btn.disabled=true;out.textContent='در حال ارسال...';
  try{
-  const r=await fetch(URL_+'/rest/v1/rpc/send_message',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_body:body})});
-  if(!r.ok)throw Error((await r.json()).message);
+  // ارسال به Google Forms
+  await fetch('https://docs.google.com/forms/d/e/1FAIpQLSctCToX_JWdsJ5gspGM4gAf7FyfQ61e400aJ_XT8D55rzQxCg/formResponse',
+   {method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.1915447684':body})});
   box.value='';out.textContent='پیامت ارسال شد ✅';
- }catch(e){out.textContent=e.message=='busy'?'الان پیام‌ها زیاده، کمی بعد دوباره بفرست':'ارسال نشد، دوباره امتحان کن'}
+ }catch(e){out.textContent='ارسال نشد، اینترنتت رو چک کن و دوباره امتحان کن'}
  btn.disabled=false;
 };
 })();
